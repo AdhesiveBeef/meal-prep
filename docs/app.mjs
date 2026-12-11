@@ -1,10 +1,12 @@
 import {
-  buildRequest, cleanName, cleanTranscript, defaultAppliances, nameKey, parseIngredients,
+  buildRequest, cleanName, cleanTranscript, nameKey, parseIngredients,
   readKitchen, readResponse, responseSchema, systemPrompt, uniqueNames,
 } from "./kitchen.mjs";
 
 const $ = (id) => document.getElementById(id);
 const storageKey = "meal-prep:v1";
+const viewHeadings = new Map([["ideas", "page-title"], ["pantry", "pantry-heading"], ["preferences", "preferences-heading"]]);
+let currentView;
 const modelOptions = {
   expectedInputs: [{ type: "text", languages: ["en"] }],
   expectedOutputs: [{ type: "text", languages: ["en"] }],
@@ -41,12 +43,15 @@ function actionButton(text, label, className, handler) {
 }
 
 function noteStorageIssue() {
-  document.querySelector(".site-footer span").textContent =
-    "Browser storage is unavailable. Changes are kept until this page closes.";
+  $("storage-status").hidden = false;
+  setStatus("storage-status", "Browser storage is unavailable. Changes are kept until this page closes.", true);
 }
 
 try {
-  kitchen = readKitchen(JSON.parse(localStorage.getItem(storageKey) ?? "null"));
+  const stored = localStorage.getItem(storageKey);
+  kitchen = readKitchen(JSON.parse(stored ?? "null"));
+  const normalized = JSON.stringify(kitchen);
+  if (stored && stored !== normalized) localStorage.setItem(storageKey, normalized);
 } catch {
   noteStorageIssue();
 }
@@ -72,7 +77,6 @@ function plural(count, word) {
 
 function renderKitchen() {
   renderPantry();
-  renderAppliances();
   renderPreferences();
   if (!recipes.length) renderRecipes();
 }
@@ -83,6 +87,7 @@ function renderPantry() {
     .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
   $("pantry-count").textContent = plural(kitchen.ingredients.length, "item");
   $("pantry-items-section").hidden = !kitchen.ingredients.length;
+  $("pantry-empty").hidden = Boolean(kitchen.ingredients.length);
   $("pantry-no-matches").hidden = Boolean(items.length);
   $("pantry-items").replaceChildren(...items.map((item) => {
     const row = element("li");
@@ -96,26 +101,6 @@ function renderPantry() {
       }),
     );
     return row;
-  }));
-}
-
-function renderAppliances() {
-  const custom = uniqueNames([...kitchen.customAppliances, ...kitchen.appliances])
-    .filter((name) => !defaultAppliances.some((value) => nameKey(value) === nameKey(name)));
-  const selected = new Set(kitchen.appliances.map(nameKey));
-  $("appliance-count").textContent = `${selected.size} selected`;
-  $("appliance-items").replaceChildren(...[...defaultAppliances, ...custom].map((name) => {
-    const key = nameKey(name);
-    const button = actionButton(name, name, "appliance", () => {
-      kitchen.appliances = selected.has(key)
-        ? kitchen.appliances.filter((value) => nameKey(value) !== key)
-        : [...kitchen.appliances, name];
-      saveKitchen();
-      [...$("appliance-items").children].find((item) => item.textContent === name)?.focus();
-      setStatus("appliance-status", "");
-    });
-    button.setAttribute("aria-pressed", String(selected.has(key)));
-    return button;
   }));
 }
 
@@ -186,21 +171,6 @@ $("edit-form").addEventListener("submit", (event) => {
   setStatus("pantry-status", `Saved ${name}.`);
 });
 
-$("appliance-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const name = cleanName($("appliance-input").value);
-  if (!name) {
-    setStatus("appliance-status", "Enter an appliance name.", true);
-    return;
-  }
-  const known = [...defaultAppliances, ...kitchen.customAppliances].find((item) => nameKey(item) === nameKey(name));
-  if (!known) kitchen.customAppliances.push(name);
-  kitchen.appliances = uniqueNames([...kitchen.appliances, known ?? name]);
-  $("appliance-input").value = "";
-  saveKitchen();
-  setStatus("appliance-status", `Selected ${known ?? name}.`);
-});
-
 function rememberPreference(value) {
   const preference = cleanName(value);
   if (!preference || preference.length > 180) return false;
@@ -267,7 +237,7 @@ $("microphone").addEventListener("click", () => {
     setStatus("pantry-status", captured
       ? "Check the transcript, then choose Add to pantry."
       : "No speech captured. Try again or type your list.");
-    if (captured) $("pantry-input").focus();
+    if (captured && currentView === "pantry") $("pantry-input").focus();
   };
   try {
     recognizer.start();
@@ -284,6 +254,23 @@ $("microphone").addEventListener("click", () => {
 
 function renderStale() {
   $("stale-status").hidden = !recipes.length || ideasVersion === kitchenSignature();
+}
+
+function renderView(focusHeading = false) {
+  const target = location.hash.slice(1);
+  const view = viewHeadings.has(target) ? target : "ideas";
+  if (view === currentView) return;
+  if (currentView === "pantry" && activeRecognition) activeRecognition.stop();
+  currentView = view;
+  for (const id of viewHeadings.keys()) $(id).hidden = id !== view;
+  for (const link of $("views").querySelectorAll("a")) {
+    if (link.hash === `#${view}`) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  if (focusHeading) {
+    $(viewHeadings.get(view)).focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
 }
 
 function foodList(tag, entries) {
@@ -303,7 +290,6 @@ function recipeCard(recipe) {
   summary.append(element("h3", recipe.title), element("p", recipe.description), meta);
   const body = element("div", "", "recipe-body");
   body.append(
-    element("p", recipe.appliances.length ? recipe.appliances.join(" · ") : "No appliance needed", "recipe-note"),
     element("h4", "Ingredients"),
     foodList("ul", recipe.ingredients.map((ingredient) => `${ingredient.amount} ${ingredient.name}`)),
     element("h4", "Method"),
@@ -316,6 +302,7 @@ function recipeCard(recipe) {
 function renderRecipes() {
   $("recipe-list").replaceChildren(...recipes.map(recipeCard));
   $("ideas-empty").hidden = Boolean(recipes.length);
+  $("empty-pantry-link").hidden = Boolean(kitchen.ingredients.length);
   $("new-ideas").hidden = !recent.length;
   if (recipes.length) {
     renderStale();
@@ -326,7 +313,7 @@ function renderRecipes() {
   $("ideas-empty-description").textContent = completed
     ? "Try a follow-up or update what’s available in your kitchen."
     : kitchen.ingredients.length
-      ? "Get up to five recipes using the ingredients and appliances you’ve selected."
+      ? "Get up to five recipes using the ingredients you’ve added."
       : "Add the ingredients you have, then get meal ideas with cook times and step-by-step recipes.";
   renderStale();
 }
@@ -350,7 +337,7 @@ function showWork(message, error = false) {
 }
 
 function setBusy(busy) {
-  for (const id of ["generate", "new-ideas", "send-follow-up", "follow-up-input", "remember-follow-up"]) {
+  for (const id of ["generate", "new-ideas", "send-follow-up", "follow-up-input"]) {
     $(id).disabled = busy;
   }
   $("idea-content").setAttribute("aria-busy", String(busy));
@@ -365,7 +352,7 @@ function renderModelBadge() {
 
 function focusIdeas() {
   $("ideas-heading").focus({ preventScroll: true });
-  $("ideas").scrollIntoView({ block: "start" });
+  $("idea-results").scrollIntoView({ block: "start" });
 }
 
 function currentRequest(action, question) {
@@ -386,10 +373,10 @@ function showResponse(result, action, question) {
     ideasVersion = kitchenSignature();
     renderRecipes();
   }
-  if (action === "ask" || result.reply) {
-    const reply = result.reply || (recipes.length
-      ? `Updated the meal ideas above with ${plural(recipes.length, "recipe")}.`
-      : "There aren’t any new matches for this request.");
+  if (action === "ask") {
+    const reply = result.updateIdeas
+      ? (result.recipes.length ? "I updated the recipe cards." : "There aren’t any new matches for this request.")
+      : (result.reply || "Could you clarify what you’d like to change?");
     messages.push({ role: "assistant", text: reply });
     renderConversation();
   }
@@ -422,7 +409,9 @@ async function askKitchen(action, question = "") {
   if (activeGeneration) return false;
   if (action === "generate") focusIdeas();
   if (!kitchen.ingredients.length) {
-    showWork("Add at least one ingredient to your pantry first.", true);
+    location.hash = "pantry";
+    renderView(true);
+    setStatus("pantry-status", "Add at least one ingredient to get meal ideas.");
     $("pantry-input").focus();
     return false;
   }
@@ -471,11 +460,11 @@ async function askKitchen(action, question = "") {
         break;
       } catch (error) {
         if (instruction) throw error;
-        showWork("Checking the recipe ingredients and appliances…");
+        showWork("Checking the recipe ingredients…");
       }
     }
     if (signature !== kitchenSignature()) {
-      showWork("Your kitchen or preferences changed. Run the request again to use the updated list.", true);
+      showWork("Your pantry or preferences changed. Run the request again to use the updated list.", true);
       return false;
     }
     showResponse(result, action, question);
@@ -486,9 +475,10 @@ async function askKitchen(action, question = "") {
       showWork("Request canceled.");
     } else {
       const validationMessage = /^The reply/u.test(error.message ?? "");
-      showWork(validationMessage
-        ? error.message
-        : "Chrome couldn’t finish this request. Try again or use ChatGPT below.", true);
+      const message = error.name === "QuotaExceededError"
+        ? "Chrome ran out of room for this request. Try a shorter question or start a new batch."
+        : validationMessage ? error.message : "Chrome couldn’t finish this request. Try again or use ChatGPT below.";
+      showWork(message, true);
       prepareFallback(action, question);
     }
   } finally {
@@ -506,13 +496,6 @@ $("follow-up-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const question = cleanName($("follow-up-input").value);
   if (!question) return;
-  if ($("remember-follow-up").checked) {
-    if (!rememberPreference(question)) {
-      showWork("Shorten the saved preference to 180 characters or clear the checkbox to ask this once.", true);
-      return;
-    }
-    $("remember-follow-up").checked = false;
-  }
   if (await askKitchen("ask", question)) $("follow-up-input").value = "";
   $("follow-up-input").focus();
 });
@@ -548,5 +531,7 @@ $("import-form").addEventListener("submit", (event) => {
   }
 });
 
+window.addEventListener("hashchange", () => renderView(true));
+renderView();
 renderKitchen();
 refreshAvailability();
