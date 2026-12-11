@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f6ee">
+  <meta name="description" content="Get meal ideas from your own pantry and appliances.">
+  <title>Meal Prep · What can I make?</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="Meal Prep home">
+        <span class="brand-icon" aria-hidden="true"><i class="icon icon-pot"></i></span>
+        <span>Meal Prep</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#pantry">Pantry</a>
+        <a href="#ideas">Meal ideas</a>
+        <a href="#preferences">Preferences</a>
+      </nav>
+    </div>
+  </header>
+  <main id="top" class="wrap">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-image" aria-hidden="true"></div>
+      <div class="hero-content">
+        <h1 id="page-title">What can I<br>make today?</h1>
+        <p>Find something good to cook with what’s already in your kitchen.</p>
+        <button id="generate" class="button button-hero" type="button">
+          <i class="icon icon-sparkle" aria-hidden="true"></i> Get meal ideas
+        </button>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <aside class="kitchen" aria-label="Your kitchen">
+        <section class="panel" id="pantry" aria-labelledby="pantry-heading">
+          <div class="panel-heading">
+            <h2 id="pantry-heading">Pantry</h2>
+            <span class="count" id="pantry-count">0 items</span>
+          </div>
+          <form id="pantry-form">
+            <label for="pantry-input">Add ingredients</label>
+            <textarea id="pantry-input" rows="2" placeholder="Eggs, rice, cherry tomatoes…" maxlength="2000" aria-describedby="pantry-note"></textarea>
+            <p class="field-note" id="pantry-note">Separate items with commas or new lines.</p>
+            <div class="input-actions">
+              <button class="button button-secondary" id="microphone" type="button" aria-pressed="false">
+                <i class="icon icon-mic" aria-hidden="true"></i> <span>Use mic</span>
+              </button>
+              <button class="button button-primary" type="submit">Add to pantry</button>
+            </div>
+            <p id="pantry-status" class="status" role="status"></p>
+          </form>
+          <div id="pantry-items-section" class="pantry-items" hidden>
+            <label class="sr-only" for="pantry-search">Search your pantry</label>
+            <input id="pantry-search" type="search" placeholder="Search your pantry" autocomplete="off">
+            <ul id="pantry-items" class="item-list"></ul>
+            <p id="pantry-no-matches" class="field-note" hidden>No matching ingredients.</p>
+          </div>
+          <dialog id="ingredient-dialog" aria-labelledby="edit-heading">
+            <form id="edit-form">
+              <h2 id="edit-heading">Edit ingredient</h2>
+              <label for="edit-input">Name</label>
+              <input id="edit-input" type="text" maxlength="80" required>
+              <p id="edit-status" class="status" role="status"></p>
+              <div class="input-actions">
+                <button id="edit-cancel" class="button button-secondary" type="button">Cancel</button>
+                <button class="button button-primary" type="submit">Save</button>
+              </div>
+            </form>
+          </dialog>
+        </section>
+
+        <section class="panel" aria-labelledby="appliances-heading">
+          <div class="panel-heading">
+            <h2 id="appliances-heading">Appliances</h2>
+            <span class="count" id="appliance-count">0 selected</span>
+          </div>
+          <p class="field-note appliance-note">Select the ones you can cook with.</p>
+          <div class="appliances" id="appliance-items" aria-label="Appliances"></div>
+          <form class="inline-form" id="appliance-form">
+            <label for="appliance-input" class="sr-only">Add a custom appliance</label>
+            <input type="text" id="appliance-input" placeholder="Add another appliance" maxlength="80" required>
+            <button class="button button-secondary" type="submit">Add</button>
+          </form>
+          <p id="appliance-status" class="status" role="status"></p>
+        </section>
+
+        <section class="panel" id="preferences" aria-labelledby="preferences-heading">
+          <div class="panel-heading">
+            <h2 id="preferences-heading">Preferences</h2>
+          </div>
+          <p class="field-note appliance-note">Save what you like, avoid, or prefer when cooking.</p>
+          <form class="inline-form" id="preference-form">
+            <label for="preference-input" class="sr-only">New preference</label>
+            <input type="text" id="preference-input" placeholder="e.g. I prefer spicy dinners" maxlength="180" required>
+            <button class="button button-secondary" type="submit">Save</button>
+          </form>
+          <ul class="item-list" id="preference-items"></ul>
+          <p id="preference-status" class="status" role="status"></p>
+        </section>
+      </aside>
+
+      <section id="ideas" aria-labelledby="ideas-heading" class="ideas">
+        <div class="ideas-header">
+          <h2 id="ideas-heading" tabindex="-1">Meal ideas</h2>
+          <p id="model-badge" class="model-badge" hidden><span aria-hidden="true"></span> <span id="model-label">On-device AI</span></p>
+        </div>
+        <div id="work-status" class="work-progress" hidden>
+          <p id="idea-status" class="status" role="status"></p>
+          <progress id="model-progress" max="100" aria-label="Model download progress" hidden></progress>
+          <button id="cancel-generation" class="button button-secondary" type="button" hidden>Cancel</button>
+        </div>
+        <p id="stale-status" class="stale" role="status" hidden>Your kitchen or preferences changed. Get meal ideas again to use the latest list.</p>
+        <div id="idea-content" aria-busy="false">
+          <div id="ideas-empty" class="empty">
+            <span class="empty-icon" aria-hidden="true"><i class="icon icon-pot"></i></span>
+            <h3 id="ideas-empty-title">Start with your pantry</h3>
+            <p id="ideas-empty-description">Add the ingredients you have, then get meal ideas with cook times and step-by-step recipes.</p>
+          </div>
+          <div id="recipe-list" class="recipes"></div>
+        </div>
+
+        <section class="panel follow-up" aria-labelledby="follow-up-heading">
+          <div class="panel-heading">
+            <h3 id="follow-up-heading">Ask a follow-up</h3>
+            <button id="new-ideas" class="button button-secondary" type="button" hidden>Try different ideas</button>
+          </div>
+          <div id="conversation" class="conversation" role="log" aria-label="Recipe conversation" hidden></div>
+          <form id="follow-up-form">
+            <label for="follow-up-input" class="sr-only">Your question or feedback</label>
+            <div class="inline-form follow-up-entry">
+              <input id="follow-up-input" placeholder="e.g. Can you suggest something quicker?" maxlength="500" required>
+              <button class="button button-primary" id="send-follow-up" type="submit">Send</button>
+            </div>
+            <label class="remember"><input id="remember-follow-up" type="checkbox"> Save this as a preference</label>
+          </form>
+        </section>
+
+        <details id="fallback" class="panel fallback" hidden>
+          <summary>Use ChatGPT</summary>
+          <p>Copy the request below, send it in ChatGPT, and paste the reply here.</p>
+          <label class="sr-only" for="fallback-prompt">Request for ChatGPT</label>
+          <textarea id="fallback-prompt" rows="4" readonly></textarea>
+          <div class="input-actions">
+            <button class="button button-secondary" id="copy-prompt" type="button">Copy request</button>
+            <a class="button button-primary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Open ChatGPT ↗</a>
+          </div>
+          <form id="import-form">
+            <label for="import-input">ChatGPT reply</label>
+            <textarea id="import-input" rows="4" maxlength="45000" required></textarea>
+            <button class="button button-primary" type="submit">Import reply</button>
+            <p id="import-status" class="status" role="status"></p>
+          </form>
+        </details>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span>Your kitchen and preferences are saved in this browser.</span>
+      <a href="https://github.com/AdhesiveBeef/meal-prep">GitHub source ↗</a>
+    </footer>
+  </main>
+</body>
+</html>
