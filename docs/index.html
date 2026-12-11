@@ -7,7 +7,8 @@
   <meta name="description" content="Get meal ideas from your pantry and preferences.">
   <title>Meal Prep · What can I make?</title>
   <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.mjs"></script>
+  <script defer src="./kitchen.js"></script>
+  <script defer src="./app.js"></script>
 </head>
 <body>
   <header class="site-header">
@@ -25,7 +26,7 @@
   </header>
   <main class="wrap">
     <p class="status storage-status" id="storage-status" role="status" hidden></p>
-    <section id="pantry" class="view" aria-labelledby="pantry-heading" hidden>
+    <section id="pantry" class="view" aria-labelledby="pantry-heading">
       <div class="view-heading">
         <h1 id="pantry-heading" tabindex="-1">Pantry</h1>
       </div>
@@ -73,7 +74,7 @@
       </div>
     </section>
 
-    <section id="preferences" class="view" aria-labelledby="preferences-heading" hidden>
+    <section id="preferences" class="view" aria-labelledby="preferences-heading">
       <div class="view-heading">
         <h1 id="preferences-heading" tabindex="-1">Preferences</h1>
       </div>
@@ -160,9 +161,6 @@
       </section>
     </div>
 
-    <footer class="site-footer">
-      <a href="https://github.com/AdhesiveBeef/meal-prep">GitHub source ↗</a>
-    </footer>
   </main>
 </body>
 </html>

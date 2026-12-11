@@ -30,6 +30,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 h1, h2, h3, h4, p { margin: 0; }
 h1, h2, h3, h4 { line-height: 1.08; }
 .wrap { width: min(1180px, calc(100% - 72px)); margin-inline: auto; }
+main.wrap { padding-bottom: 34px; }
 .site-header { position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--line); background: var(--background); }
 .header-inner { height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 700 25px/1 var(--serif); white-space: nowrap; }
@@ -38,7 +39,6 @@ h1, h2, h3, h4 { line-height: 1.08; }
 .site-header nav a { padding: 7px 14px; text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 700; white-space: nowrap; border-radius: 8px; }
 .site-header nav a:hover { color: var(--green); background: var(--surface); }
 .site-header nav a[aria-current="page"] { background: var(--green); color: var(--surface); }
-.site-footer a:hover { color: var(--green); text-decoration: underline; text-underline-offset: 4px; }
 
 .hero {
   position: relative;
@@ -66,6 +66,9 @@ h1, h2, h3, h4 { line-height: 1.08; }
 .button-secondary:hover:not(:disabled), .button-secondary[aria-pressed="true"] { border-color: #9cab93; background: var(--pale-green); }
 
 .view { scroll-margin-top: 88px; }
+#pantry:not(:target),
+#preferences:not(:target),
+main:has(> #pantry:target, > #preferences:target) > #ideas { display: none; }
 .view-heading { margin: 30px 0 22px; }
 .view-heading h1 { font: 700 clamp(44px, 6vw, 66px)/1 var(--serif); letter-spacing: -.049em; }
 .pantry-layout, .ideas-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 20px; align-items: start; }
@@ -160,8 +163,6 @@ dialog h2 { margin-bottom: 16px; }
 .recipe-body h4:not(:first-child) { margin-top: 13px; }
 .recipe-body ul, .recipe-body ol { margin: 5px 0 0; padding-left: 21px; font-size: 14px; }
 .recipe-body li + li { margin-top: 4px; }
-.site-footer { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 34px; padding: 17px 0 26px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
-.site-footer a { text-decoration: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .icon { position: relative; display: inline-block; flex: 0 0 auto; width: 18px; height: 18px; }
